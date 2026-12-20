@@ -22,5 +22,9 @@ embedded in `index.html`.
 
 ## Hosting
 
-Drag `index.html` onto Netlify or Cloudflare Pages, or enable GitHub Pages for this repo
-(Settings → Pages → Deploy from branch → `main` / root).
+This repo is **Dex-web**. To publish it, enable GitHub Pages
+(Settings → Pages → Deploy from branch → `main` / root), which serves it at:
+
+    https://shadow99-web.github.io/Dex-web/
+
+Or drag `index.html` onto Netlify or Cloudflare Pages — it is one file, no build step.
