@@ -17,7 +17,8 @@ embedded in `index.html`.
 - **Theme**: burgundy + gold, matching the bot's avatar and banner. Light/dark toggle, remembered per browser.
 - **Motion**: scroll reveals, count-up stats, banner parallax, card tilt, magnetic buttons, cursor spotlight, shimmering headline. All of it respects `prefers-reduced-motion`.
 - **Size**: ~1.35 MB, mostly the 157 command mockups.
-- **Placeholders**: the support-server link and the "Top servers" table both wait on real data.
+- **Links**: the invite and the support server (https://discord.gg/wRuENsqzaF) are both live.
+- **Placeholder**: only the "Top servers" table waits on a real stats endpoint.
 
 ## Hosting
 
