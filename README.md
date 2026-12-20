@@ -8,15 +8,16 @@ embedded in `index.html`.
 
 | | |
 |---|---|
-| Landing | Hero with the banner, animated ticker, 12 feature cards, 3-step setup, free/premium comparison, FAQ |
-| Commands | All 374 commands with search and 34 category filters |
+| Landing | Hero with the banner, animated ticker, 12 feature cards, **8 animated command demos**, 3-step setup, free/premium comparison, FAQ |
+| Commands | All **375** commands with search and 34 category filters |
 | Dashboard | Design mockup — not connected to a bot |
 
 ## Details
 
 - **Theme**: burgundy + gold, matching the bot's avatar and banner. Light/dark toggle, remembered per browser.
 - **Motion**: scroll reveals, count-up stats, banner parallax, card tilt, magnetic buttons, cursor spotlight, shimmering headline. All of it respects `prefers-reduced-motion`.
-- **Size**: ~1.35 MB, mostly the 157 command mockups.
+- **Demos**: 8 GIFs (typing → bot typing → reply), ~113 KB total, shown on the landing page and on their own command cards.
+- **Size**: ~1.5 MB, mostly the 157 command mockups and the GIFs.
 - **Links**: the invite and the support server (https://discord.gg/wRuENsqzaF) are both live.
 - **Placeholder**: only the "Top servers" table waits on a real stats endpoint.
 
