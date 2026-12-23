@@ -74,7 +74,8 @@ nav.shrunk .nav{height:54px}
   transform:translateX(-120%);transition:transform .6s}
 .btn-primary:hover::before{transform:translateX(120%)}
 .btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 34px -12px rgba(227,192,99,.9)}
-.btn-ghost{border-color:var(--line2);color:var(--text);background:transparent}
+.btn-ghost{border-color:color-mix(in srgb,var(--gold) 34%,var(--line2));
+  color:color-mix(in srgb,var(--text) 92%,var(--gold));background:color-mix(in srgb,var(--gold) 7%,transparent)}
 .btn-ghost:hover{border-color:var(--gold);color:var(--gold);transform:translateY(-2px)}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 
@@ -410,7 +411,7 @@ body{position:relative}
       <p class="lede">Moderation, automod, welcome images, tickets, levels, giveaways and temp voice — configured per server, and quiet until you turn it on.</p>
       <div class="cta">
         <a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1561801861567225966" target="_blank" rel="noopener">Add to Discord</a>
-        <a class="btn btn-ghost" data-go="commands">Browse 420 commands</a>
+        <a class="btn btn-ghost" href="#commands" data-go="commands">Browse 420 commands</a>
         <a class="btn btn-ghost" href="https://discord.gg/wRuENsqzaF" target="_blank" rel="noopener">Join support server</a>
       </div>
       <div class="stats">
@@ -996,11 +997,21 @@ if (window.gsap && !REDUCE) {
     h1.innerHTML = parts.map(p => `<span class="line"><span>${p}</span></span>`).join('');
     gsap.set('.hero h1 .line', {overflow:'hidden', display:'block'});
     gsap.set('.hero h1 .line > span', {display:'block', yPercent:118});
-    gsap.timeline({defaults:{ease:'expo.out'}})
+    gsap.timeline({defaults:{ease:'expo.out'},
+                   onComplete: () => gsap.set('.hero .pill, .hero .cta .btn, .hero .stats .stat',
+                                              {clearProps:'opacity,transform'})})
       .to('.hero h1 .line > span', {yPercent:0, duration:1.25, stagger:.09}, .15)
       .from('.hero .pill', {y:16, opacity:0, duration:.9}, .45)
       .from('.hero .cta .btn', {y:20, opacity:0, duration:.9, stagger:.08}, .55)
       .from('.hero .stats .stat', {y:18, opacity:0, duration:.8, stagger:.06}, .7);
+
+    /* if the timeline is interrupted - a throttled tab, a phone that pauses rAF
+       mid-fade - the CTAs would sit at whatever opacity they reached. This puts
+       them back, whether or not GSAP ever finished. */
+    setTimeout(() => {
+      document.querySelectorAll('.hero .pill, .hero .cta .btn, .hero .stats .stat')
+        .forEach(el => { el.style.opacity = ''; el.style.transform = ''; });
+    }, 2600);
   }
 }
 
