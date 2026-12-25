@@ -426,7 +426,7 @@ body{position:relative}
     <a data-go="home" class="on">Home</a>
     <a data-scroll="features">Features</a>
     <a data-scroll="premium">Premium</a>
-    <a data-go="commands">Commands</a>
+    <a href="commands.html">Commands</a>
     <a data-go="dashboard">Dashboard</a>
     <a href="https://discord.gg/wRuENsqzaF" target="_blank" rel="noopener">Support</a>
   </div>
@@ -450,7 +450,7 @@ body{position:relative}
       <p class="lede">Moderation, automod, welcome images, tickets, levels, giveaways and temp voice — configured per server, and quiet until you turn it on.</p>
       <div class="cta">
         <a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1561801861567225966" target="_blank" rel="noopener">Add to Discord</a>
-        <a class="btn btn-ghost" href="#commands" data-go="commands">Browse 483 commands</a>
+        <a class="btn btn-ghost" href="commands.html">Browse 483 commands</a>
         <a class="btn btn-ghost" href="https://discord.gg/wRuENsqzaF" target="_blank" rel="noopener">Join support server</a>
       </div>
       <div class="stats">
@@ -524,19 +524,6 @@ body{position:relative}
       <span class="mono" style="display:inline-block;margin-top:10px">PENDING: GET /api/stats</span></div>
   </div></section>
 
-  <section><div class="wrap">
-    <div class="head" data-reveal><div class="mono">Questions</div><h2>Before you add it</h2></div>
-    <div class="faq"><details data-reveal><summary>What is the prefix?</summary><p>The default is <code>.</code>. Change it with <code>.setprefix</code>, or mention the bot instead. Slash commands work too.</p></details>
-<details data-reveal><summary>Does it have slash commands?</summary><p>Yes — 99 of them, one short of Discord's limit of 100. Everything else is a prefix command.</p></details>
-<details data-reveal><summary>What does premium cost?</summary><p>Premium is granted per server by the developer, not sold through a checkout. It unlocks levels, confessions, scheduling, exports and higher limits.</p></details>
-<details data-reveal><summary>Where do I see every command?</summary><p><code>.help</code> opens a paginated menu with 31 categories. This site has the same list with search.</p></details>
-<details data-reveal><summary>Can I see what a command replies before running it?</summary><p>That is what the mockups in the command browser are — a rendering of the actual reply format.</p></details>
-<details data-reveal><summary>Where do I get help?</summary><p>Join the <a href="https://discord.gg/wRuENsqzaF" target="_blank" rel="noopener">support server</a> - that is where bug reports and feature requests go.</p></details>
-<details data-reveal><summary>Is there a web dashboard?</summary><p>Not yet. The dashboard on this site is a design mockup so you can see the direction.</p></details></div>
-  </div></section>
-</div>
-
-<div class="view" id="view-commands">
   <section id="demo"><div class="wrap">
     <div class="head" data-reveal><div class="mono">See it in action</div>
       <h2>Type a command, get an answer.</h2>
@@ -547,21 +534,16 @@ body{position:relative}
 <figure class="demo" data-reveal="scale"><img loading="lazy" src="assets/gif/rank.gif" alt=".rank in Discord"><figcaption><span class="mono">.rank</span>Shows XP and rank</figcaption></figure></div>
   </div></section>
 
-  <div class="wrap" style="padding-top:8px">
-    <div class="head" data-reveal>
-      <h1 class="cmds-h1">Commands</h1>
-      <p class="cmds-sub">Browse all 483 commands across 31 categories.
-        Click any command badge to copy it.</p></div>
-    <div class="searchbox" data-reveal>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-      <input type="search" id="q" placeholder="Search" autocomplete="off">
-    </div>
-    <div class="count-row"><span class="count" id="count"></span></div>
-    <div class="chips" id="chips"></div>
-    <div class="cmdgrid" id="cmdgrid"></div>
-    <div class="none" id="none" style="display:none">No command matches that.</div>
-    <div class="pager" id="pager"></div>
-  </div>
+  <section><div class="wrap">
+    <div class="head" data-reveal><div class="mono">Questions</div><h2>Before you add it</h2></div>
+    <div class="faq"><details data-reveal><summary>What is the prefix?</summary><p>The default is <code>.</code>. Change it with <code>.setprefix</code>, or mention the bot instead. Slash commands work too.</p></details>
+<details data-reveal><summary>Does it have slash commands?</summary><p>Yes — 99 of them, one short of Discord's limit of 100. Everything else is a prefix command.</p></details>
+<details data-reveal><summary>What does premium cost?</summary><p>Premium is granted per server by the developer, not sold through a checkout. It unlocks levels, confessions, scheduling, exports and higher limits.</p></details>
+<details data-reveal><summary>Where do I see every command?</summary><p><code>.help</code> opens a paginated menu with 31 categories. This site has the same list with search.</p></details>
+<details data-reveal><summary>Can I see what a command replies before running it?</summary><p>That is what the mockups in the command browser are — a rendering of the actual reply format.</p></details>
+<details data-reveal><summary>Where do I get help?</summary><p>Join the <a href="https://discord.gg/wRuENsqzaF" target="_blank" rel="noopener">support server</a> - that is where bug reports and feature requests go.</p></details>
+<details data-reveal><summary>Is there a web dashboard?</summary><p>Not yet. The dashboard on this site is a design mockup so you can see the direction.</p></details></div>
+  </div></section>
 </div>
 
 <div class="view" id="view-dashboard">
@@ -597,7 +579,7 @@ body{position:relative}
     <span><b style="color:var(--text)">Dex</b> — 483 commands, 31 categories.</span></div>
   <div style="display:flex;gap:22px;flex-wrap:wrap">
     <a href="https://discord.com/oauth2/authorize?client_id=1561801861567225966" target="_blank" rel="noopener">Add to Discord</a>
-    <a data-go="commands">Commands</a>
+    <a href="commands.html">Commands</a>
     <a href="https://discord.gg/wRuENsqzaF" target="_blank" rel="noopener">Support server</a>
   </div>
 </div></footer>
@@ -747,7 +729,7 @@ const cats=[{key:'all',label:'All',count:DATA.commands.length}].concat(DATA.cate
 function buildChips(){
   chips.innerHTML=cats.map(c=>`<button class="chip${c.key==='all'?' on':''}" data-cat="${c.key}">${c.label} ${c.count}</button>`).join('');
 }
-chips.addEventListener('click',e=>{
+chips && chips.addEventListener('click',e=>{
   const b=e.target.closest('.chip'); if(!b) return;
   activeCat=b.dataset.cat; page=1;
   chips.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));
@@ -799,13 +781,14 @@ function filter(){
   none.style.display=total?'none':'block';
   if (typeof placePill === 'function') placePill(document);
 }
-function render(){ if(!built){built=true; buildChips(); filter();} }
-q.addEventListener('input',()=>{page=1;filter();});
+function render(){ if(!grid||built) return; built=true; buildChips(); filter(); }
+q && q.addEventListener('input',()=>{page=1;filter();});
 
 /* ── init ── */
 function fromHash(){
   const h=location.hash.replace('#','');
-  go(['home','commands','dashboard'].includes(h)?h:'home');
+  if(h==='commands' && !document.getElementById('view-commands')){ location.replace('commands.html'); return; }
+  go(['home','dashboard'].includes(h)?h:'home');
   if(h==='premium') setTimeout(()=>document.getElementById('premium').scrollIntoView(),60);
 }
 window.addEventListener('hashchange',fromHash);
@@ -879,6 +862,7 @@ document.querySelectorAll('[data-count]').forEach(el=>counters.observe(el));
 
 revealScan();
 fromHash();
+if (grid) render();          /* the commands page has no router: draw it at once */
 /* ════════════════════════════════════════════════════════════
    Lusion layer: 3D stage, smooth scroll, cursor, Flip
    Every block is optional - if a library is missing or the
