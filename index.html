@@ -347,6 +347,9 @@ footer{border-top:1px solid var(--line);padding:44px 0;margin-top:44px;position:
   .bannerbox{transform:none!important}
 }
 
+/* ── the fluid ink layer: between the background and the 3D stage ── */
+#fluid{position:fixed;inset:0;z-index:0;pointer-events:none;display:block;opacity:.9;mix-blend-mode:screen}
+@media (prefers-reduced-motion: reduce){ #fluid{display:none} }
 /* ── the 3D stage: fixed behind everything, never captures clicks ── */
 #stage{position:fixed;inset:0;z-index:0;pointer-events:none;display:block}
 .view{position:relative;z-index:2}
@@ -411,6 +414,7 @@ body{position:relative}
 </style>
 </head>
 <body>
+<canvas id="fluid" aria-hidden="true"></canvas>
 <canvas id="stage" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
 <div id="spot"></div>
@@ -1049,6 +1053,181 @@ if (window.Lenis && !REDUCE) {
   };
 })();
 
+/* ── the fluid: an ink field the pointer stirs, advected every frame ──
+   A tiny stable-fluids pass: the pointer's movement is splatted into a velocity
+   field, the dye is carried along it, and both fade. Ping-pong render targets,
+   a quarter of the screen's resolution - it is smoke, not a photograph. */
+(function fluid(){
+  if (REDUCE || !window.THREE) return;
+  const canvas = document.getElementById('fluid');
+  if (!canvas) return;
+
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:false, powerPreference:'high-performance'}); }
+  catch(e) { return; }
+
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setSize(innerWidth, innerHeight, false);
+
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const scene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  scene.add(quad);
+
+  const RT_TYPE = THREE.HalfFloatType || THREE.FloatType;
+  const makeRT = (w, h) => new THREE.WebGLRenderTarget(w, h, {
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat,
+    type: RT_TYPE, depthBuffer: false, stencilBuffer: false
+  });
+
+  const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+  const advect = new THREE.ShaderMaterial({
+    uniforms: { uField:{value:null}, uVel:{value:null}, uDt:{value:0.016}, uDecay:{value:0.98} },
+    vertexShader: VERT,
+    fragmentShader: `
+      uniform sampler2D uField; uniform sampler2D uVel; uniform float uDt; uniform float uDecay;
+      varying vec2 vUv;
+      void main(){
+        vec2 vel = texture2D(uVel, vUv).xy;
+        gl_FragColor = texture2D(uField, vUv - vel * uDt) * uDecay;
+      }`,
+    depthTest: false, depthWrite: false
+  });
+
+  const splat = new THREE.ShaderMaterial({
+    uniforms: { uField:{value:null}, uPoint:{value:new THREE.Vector2(.5, .5)},
+                uColor:{value:new THREE.Vector3(0, 0, 0)}, uRadius:{value:0.0018}, uAspect:{value:1} },
+    vertexShader: VERT,
+    fragmentShader: `
+      uniform sampler2D uField; uniform vec2 uPoint; uniform vec3 uColor;
+      uniform float uRadius; uniform float uAspect;
+      varying vec2 vUv;
+      void main(){
+        vec2 d = (vUv - uPoint) * vec2(uAspect, 1.0);
+        float s = exp(-dot(d, d) / uRadius);
+        gl_FragColor = texture2D(uField, vUv) + vec4(uColor * s, 0.0);
+      }`,
+    depthTest: false, depthWrite: false
+  });
+
+  const show = new THREE.ShaderMaterial({
+    uniforms: { uDye:{value:null}, uTint:{value:new THREE.Vector3(1.0, 0.78, 0.35)} },
+    vertexShader: VERT,
+    fragmentShader: `
+      uniform sampler2D uDye; uniform vec3 uTint;
+      varying vec2 vUv;
+      void main(){
+        vec3 c = texture2D(uDye, vUv).rgb;
+        float a = clamp(length(c) * 1.35, 0.0, 0.92);
+        gl_FragColor = vec4(c * uTint, a);
+      }`,
+    transparent: true, depthTest: false, depthWrite: false
+  });
+
+  let W = 0, H = 0, velA, velB, dyeA, dyeB;
+  function size(){
+    W = Math.max(48, Math.round(innerWidth / 4));
+    H = Math.max(48, Math.round(innerHeight / 4));
+    velA = makeRT(W, H); velB = makeRT(W, H); dyeA = makeRT(W, H); dyeB = makeRT(W, H);
+    splat.uniforms.uAspect.value = W / H;
+  }
+  size();
+
+  function pass(material, target){
+    quad.material = material;
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+  }
+
+  const ptr = {x:.5, y:.5, px:.5, py:.5, moved:false};
+  addEventListener('pointermove', e => {
+    ptr.x = e.clientX / innerWidth;
+    ptr.y = 1 - e.clientY / innerHeight;
+    ptr.moved = true;
+  }, {passive:true});
+
+  /* a few seeds at load, so the ink is there before anyone touches the page */
+  function seed(){
+    for (let i = 0; i < 7; i++) {
+      const x = 0.15 + Math.random() * 0.7, y = 0.2 + Math.random() * 0.6;
+      splat.uniforms.uPoint.value.set(x, y);
+      splat.uniforms.uColor.value.set((Math.random() - .5) * 2.4, (Math.random() - .5) * 2.4, 0);
+      splat.uniforms.uField.value = velA.texture;
+      pass(splat, velB); [velA, velB] = [velB, velA];
+      splat.uniforms.uColor.value.set(0.35 + Math.random() * .3, 0.18 + Math.random() * .15, 0.05);
+      splat.uniforms.uField.value = dyeA.texture;
+      pass(splat, dyeB); [dyeA, dyeB] = [dyeB, dyeA];
+    }
+  }
+  seed();
+
+  /* scrolling pushes the ink up or down, so the page never feels still */
+  let lastScroll = scrollY, scrollVel = 0;
+  addEventListener('scroll', () => {
+    const now = scrollY;
+    scrollVel = Math.max(-1, Math.min(1, (now - lastScroll) / 40));
+    lastScroll = now;
+  }, {passive:true});
+
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
+    last = now;
+
+    const dx = (ptr.x - ptr.px) * 7, dy = (ptr.y - ptr.py) * 7;
+    if (ptr.moved && (Math.abs(dx) > 0.0003 || Math.abs(dy) > 0.0003)) {
+      splat.uniforms.uPoint.value.set(ptr.x, ptr.y);
+      splat.uniforms.uColor.value.set(dx, dy, 0);
+      splat.uniforms.uField.value = velA.texture;
+      pass(splat, velB); [velA, velB] = [velB, velA];
+
+      splat.uniforms.uColor.value.set(0.50, 0.26, 0.09);
+      splat.uniforms.uField.value = dyeA.texture;
+      pass(splat, dyeB); [dyeA, dyeB] = [dyeB, dyeA];
+    }
+    ptr.px = ptr.x; ptr.py = ptr.y; ptr.moved = false;
+
+    if (Math.abs(scrollVel) > 0.04) {
+      const y = scrollVel > 0 ? 0.12 : 0.88;
+      splat.uniforms.uPoint.value.set(0.2 + Math.random() * 0.6, y);
+      splat.uniforms.uColor.value.set(0, -scrollVel * 1.6, 0);
+      splat.uniforms.uField.value = velA.texture;
+      pass(splat, velB); [velA, velB] = [velB, velA];
+
+      splat.uniforms.uColor.value.set(0.30, 0.16, 0.06);
+      splat.uniforms.uField.value = dyeA.texture;
+      pass(splat, dyeB); [dyeA, dyeB] = [dyeB, dyeA];
+      scrollVel *= 0.55;
+    }
+
+    advect.uniforms.uDt.value = dt * 60;
+    advect.uniforms.uVel.value = velA.texture;
+    advect.uniforms.uField.value = velA.texture;
+    advect.uniforms.uDecay.value = 0.965;
+    pass(advect, velB); [velA, velB] = [velB, velA];
+
+    advect.uniforms.uVel.value = velA.texture;
+    advect.uniforms.uField.value = dyeA.texture;
+    advect.uniforms.uDecay.value = 0.992;
+    pass(advect, dyeB); [dyeA, dyeB] = [dyeB, dyeA];
+
+    show.uniforms.uDye.value = dyeA.texture;
+    pass(show, null);
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); size(); }, {passive:true});
+
+  /* the theme toggle reaches into the fluid too */
+  window.__fluidTheme = light => {
+    show.uniforms.uTint.value.set(...(light ? [0.62, 0.42, 0.16] : [1.0, 0.78, 0.35]));
+  };
+})();
+
 /* ── hero entrance: lines rise out of a mask, then the CTAs stagger in ── */
 if (window.gsap && !REDUCE) {
   const h1 = document.querySelector('.hero h1');
@@ -1149,6 +1328,22 @@ if (FINE && !REDUCE && window.gsap) {
   });
 }
 
+/* ── the feature cards lean towards the pointer ── */
+if (FINE && !REDUCE && window.gsap) {
+  document.querySelectorAll('.card').forEach(card => {
+    card.style.transformStyle = 'preserve-3d';
+    card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      const rx = ((e.clientY - (r.top + r.height / 2)) / r.height) * -9;
+      const ry = ((e.clientX - (r.left + r.width / 2)) / r.width) * 9;
+      gsap.to(card, {rotationX: rx, rotationY: ry, transformPerspective: 900, duration: .45, ease: 'power2.out'});
+    });
+    card.addEventListener('pointerleave', () => {
+      gsap.to(card, {rotationX: 0, rotationY: 0, duration: .7, ease: 'power3.out'});
+    });
+  });
+}
+
 /* ── the sliding pill behind the active chip ── */
 function placePill(scope){
   const box = scope.querySelector('.chips');
@@ -1188,9 +1383,11 @@ const _setTheme = window.setTheme || setTheme;
 window.setTheme = function(t){
   _setTheme(t);
   if (window.__stageTheme) window.__stageTheme(t === 'light');
+  if (window.__fluidTheme) window.__fluidTheme(t === 'light');
   if (window.ScrollTrigger) ScrollTrigger.refresh();
 };
 window.__stageTheme && window.__stageTheme(document.documentElement.getAttribute('data-theme') === 'light');
+window.__fluidTheme && window.__fluidTheme(document.documentElement.getAttribute('data-theme') === 'light');
 </script>
 </body>
 </html>
