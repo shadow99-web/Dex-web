@@ -17,6 +17,8 @@ embedded in `index.html`.
 - **Theme**: burgundy + gold, matching the bot's avatar and banner. Light/dark sun-moon switch, remembered per browser.
 - **Motion**: scroll reveals, count-up stats, banner parallax, card tilt, magnetic buttons, a pointer spotlight and a turning gold edge on each card, a copy that confirms itself on the badge, a search box with a clear button and a `/` shortcut, and a back-to-top button, shimmering headline. All of it respects `prefers-reduced-motion`.
 - **Counts**: 492 commands across 32 categories, 57 modules, 98 slash commands.
+- **Art**: the banner and the avatar are the bot's own animations, converted to animated WebP
+  (480×270 banner, 96px avatar) — 8.4 MB of GIF became 794 KB + 75 KB.
 - **Icons**: the 12 feature icons are 3dicons.co renders (CC0) in `assets/icons/`, 128px WebP, ~4 KB each.
 - **Demos**: 8 GIFs (typing → bot typing → reply), ~113 KB total, shown on the landing page and on their own command cards.
 - **Size**: ~1.5 MB, mostly the 157 command mockups and the GIFs.
