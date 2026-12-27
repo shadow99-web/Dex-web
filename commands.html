@@ -232,9 +232,26 @@ input[type=search]:focus{border-color:var(--gold);box-shadow:0 0 0 3px color-mix
 .cmds-sub{color:var(--muted);font-size:15.5px;max-width:56ch;margin:0 0 26px}
 .searchbox{position:relative;margin-bottom:14px}
 .searchbox svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:17px;height:17px;
-  fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
-.searchbox input{width:100%;padding-left:44px;border-radius:999px;background:var(--panel);
-  border:1px solid var(--line);font-size:14.5px;height:48px}
+  fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;transition:stroke .25s}
+.searchbox:focus-within svg{stroke:var(--gold)}
+.searchbox input{width:100%;padding-left:44px;padding-right:84px;border-radius:999px;background:var(--panel);
+  border:1px solid var(--line);font-size:14.5px;height:48px;
+  transition:border-color .25s,box-shadow .25s,background .25s}
+.searchbox input::-webkit-search-cancel-button{display:none}
+.searchbox input:focus{outline:none;border-color:color-mix(in srgb,var(--gold) 55%,var(--line));
+  background:var(--panel2);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 12%,transparent),
+             0 18px 40px -30px rgba(227,192,99,.75)}
+.searchbox .sk{position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;
+  font-family:var(--mono);font-size:11px;color:var(--dim);border:1px solid var(--line);
+  border-radius:6px;padding:2px 7px;background:var(--panel);transition:opacity .2s}
+.searchbox:focus-within .sk,.searchbox.has .sk{opacity:0}
+.searchbox .sx{position:absolute;right:14px;top:50%;transform:translateY(-50%) scale(.75);
+  width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--panel);
+  color:var(--muted);font-size:14px;line-height:1;cursor:pointer;opacity:0;pointer-events:none;
+  display:grid;place-items:center;transition:opacity .2s,transform .2s,color .2s,border-color .2s}
+.searchbox.has .sx{opacity:1;pointer-events:auto;transform:translateY(-50%) scale(1)}
+.searchbox .sx:hover{color:var(--text);border-color:var(--gold)}
 .count-row{margin-bottom:14px}
 .count-row .count{font-size:13px;color:var(--dim);font-family:var(--mono)}
 .chips{gap:8px;margin-bottom:24px}
@@ -285,7 +302,23 @@ input[type=search]:focus{border-color:var(--gold);box-shadow:0 0 0 3px color-mix
   margin:0 19px 17px;overflow-wrap:anywhere}
 .cmd img{width:100%;display:block;border-top:1px solid var(--line);margin-top:auto}
 .count{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.1em}
-.none{text-align:center;padding:60px;color:var(--dim)}
+.none{text-align:center;padding:56px 24px;color:var(--dim);border:1px dashed var(--line);
+  border-radius:16px;background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.none b{display:block;font-size:16px;color:var(--text);margin-bottom:6px}
+.none span{display:block;font-size:13.5px;margin-bottom:16px}
+.none button{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;
+  padding:9px 16px;font:inherit;font-size:13.5px;cursor:pointer;transition:.2s}
+.none button:hover{border-color:var(--gold);color:var(--gold)}
+
+/* back to top - appears once the page is long enough to need it */
+.totop{position:fixed;right:22px;bottom:26px;z-index:90;width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;font-size:17px;line-height:1;
+  background:var(--panel);border:1px solid var(--line);color:var(--muted);
+  opacity:0;transform:translateY(14px) scale(.9);pointer-events:none;
+  transition:opacity .3s,transform .3s cubic-bezier(.16,1,.3,1),border-color .25s,color .25s}
+.totop.on{opacity:1;transform:none;pointer-events:auto}
+.totop:hover{border-color:var(--gold);color:var(--gold);
+  box-shadow:0 14px 30px -20px rgba(227,192,99,.8)}
 
 /* dashboard */
 .mock-note{display:flex;gap:11px;align-items:flex-start;border-radius:13px;padding:15px 17px;font-size:13.5px;
@@ -486,12 +519,19 @@ body{position:relative}
         Click any command badge to copy it.</p></div>
     <div class="searchbox" data-reveal>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-      <input type="search" id="q" placeholder="Search 492 commands" autocomplete="off">
+      <input type="search" id="q" placeholder="Search 492 commands" autocomplete="off"
+             aria-label="Search commands">
+      <kbd class="sk" aria-hidden="true">/</kbd>
+      <button type="button" class="sx" id="qclear" aria-label="Clear the search">×</button>
     </div>
     <div class="count-row"><span class="count" id="count"></span></div>
     <div class="chips" id="chips"></div>
     <div class="cmdgrid" id="cmdgrid"></div>
-    <div class="none" id="none" style="display:none">No command matches that.</div>
+    <div class="none" id="none" style="display:none">
+      <b>No command matches that.</b>
+      <span>Try a shorter word, or clear the filters and start again.</span>
+      <button type="button" id="nclear">Clear search</button>
+    </div>
     <div class="pager" id="pager"></div>
 
 </div>
@@ -707,6 +747,26 @@ function filter(){
 }
 function render(){ if(!grid||built) return; built=true; buildChips(); filter(); }
 q && q.addEventListener('input',()=>{page=1;filter();});
+
+/* ── the search box answers: focus ring, a clear button, and "/" to jump to it ── */
+(function(){
+  const box=q&&q.closest('.searchbox'), clearBtn=document.getElementById('qclear');
+  if(!q||!box) return;
+  const sync=()=>box.classList.toggle('has',!!q.value);
+  const reset=()=>{ q.value=''; sync(); page=1; activeCat='all';
+    chips.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.cat==='all'));
+    filter(); q.focus(); };
+  q.addEventListener('input',sync);
+  clearBtn && clearBtn.addEventListener('click',reset);
+  const nclear=document.getElementById('nclear');
+  nclear && nclear.addEventListener('click',reset);
+  addEventListener('keydown',e=>{
+    const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement&&document.activeElement.tagName);
+    if(e.key==='/'&&!typing){ e.preventDefault(); q.focus(); q.select(); }
+    if(e.key==='Escape'&&document.activeElement===q&&q.value){ e.preventDefault(); q.value=''; sync(); page=1; filter(); }
+  });
+  sync();
+})();
 
 /* ── init ── */
 function fromHash(){
@@ -1289,6 +1349,20 @@ document.addEventListener('click', async e => {
   clearTimeout(card._copied);
   card._copied = setTimeout(() => card.classList.remove('copied'), 1300);
 });
+
+/* ── back to top ── */
+(function(){
+  const b = document.createElement('button');
+  b.className = 'totop'; b.type = 'button';
+  b.setAttribute('aria-label', 'Back to top'); b.textContent = '↑';
+  document.body.appendChild(b);
+  const show = () => b.classList.toggle('on', scrollY > 620);
+  addEventListener('scroll', show, {passive:true}); show();
+  b.addEventListener('click', () => {
+    if (window.lenis) lenis.scrollTo(0);
+    else scrollTo({top:0, behavior: REDUCE ? 'auto' : 'smooth'});
+  });
+})();
 
 /* ── theme: keep the stage in step with the page ── */
 const _setTheme = window.setTheme || setTheme;
