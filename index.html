@@ -79,13 +79,22 @@ nav.shrunk .nav{height:54px}
 .btn-ghost:hover{border-color:var(--gold);color:var(--gold);transform:translateY(-2px)}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 
-/* theme toggle */
-.tg{width:56px;height:30px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);
-  position:relative;cursor:pointer;flex:none;transition:.3s}
-.tg i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+/* theme toggle: a sun/moon switch - the glyph sits behind the knob */
+.tg{width:58px;height:30px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);
+  position:relative;cursor:pointer;flex:none;overflow:hidden;transition:border-color .3s,background .3s}
+.tg:hover{border-color:color-mix(in srgb,var(--gold) 45%,var(--line2))}
+.tg i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;z-index:2;
   background:linear-gradient(180deg,var(--gold2),var(--gold-deep));display:grid;place-items:center;
-  font-size:11px;font-style:normal;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
-[data-theme="light"] .tg i{transform:translateX(26px)}
+  font-size:11px;font-style:normal;color:#1a1408;
+  box-shadow:0 0 0 0 rgba(227,192,99,.55);
+  transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .45s}
+[data-theme="light"] .tg i{transform:translateX(28px);box-shadow:0 0 16px 2px rgba(227,192,99,.55)}
+.tg::before,.tg::after{position:absolute;top:0;height:100%;display:grid;place-items:center;
+  font-size:11px;pointer-events:none;transition:opacity .3s,transform .3s}
+.tg::before{content:"☾";left:11px;color:var(--muted);opacity:.85}
+.tg::after{content:"☀";right:11px;color:var(--gold);opacity:.3}
+[data-theme="light"] .tg::before{opacity:.25}
+[data-theme="light"] .tg::after{opacity:1;transform:rotate(90deg)}
 
 /* ticker */
 .ticker{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
@@ -245,8 +254,14 @@ input[type=search]:focus{border-color:var(--gold);box-shadow:0 0 0 3px color-mix
 .cmd-top{display:flex;align-items:center;gap:12px;margin-bottom:11px}
 .badge{font-family:var(--mono);font-size:13px;font-weight:600;color:#cfd4ff;
   background:#23264a;border-radius:7px;padding:4px 9px;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis;max-width:72%}
+  overflow:hidden;text-overflow:ellipsis;max-width:72%;
+  transition:background .25s,color .25s}
 [data-theme="light"] .badge{background:#e7e9ff;color:#2b2f66}
+/* copied: the badge flips to gold, pops, and shows a tick for a moment */
+.cmd.copied .badge{background:linear-gradient(180deg,var(--gold2),var(--gold-deep));color:#1a1408;
+  animation:copypop .45s cubic-bezier(.34,1.56,.64,1)}
+.cmd.copied .badge::after{content:" ✓"}
+@keyframes copypop{0%{transform:scale(.9)}55%{transform:scale(1.07)}100%{transform:scale(1)}}
 .cat-label{font-size:12px;color:var(--dim);margin-left:auto;white-space:nowrap}
 .params{margin-top:12px;border-top:1px solid var(--line);padding-top:11px;
   display:flex;flex-direction:column;gap:7px}
@@ -435,6 +450,7 @@ body{position:relative}
 @media (prefers-reduced-motion: reduce){
   .bannerbox,.card,.demo,.chapter{transform:none !important;transition:none !important}
   .card::before{animation:none}
+  .cmd.copied .badge{animation:none}
   .ico3d,.card:hover .ico3d{transform:none;transition:none}
   .js .bannerbox.in svg.frame rect{animation:none;stroke-dashoffset:0}
 }
@@ -640,6 +656,7 @@ function setTheme(t){
   root.setAttribute('data-theme',t);
   localStorage.setItem('dex-theme',t);
   document.querySelectorAll('.tg i').forEach(i=>i.textContent = t==='light' ? '☀' : '☾');
+  document.querySelectorAll('.tg').forEach(el=>el.setAttribute('aria-checked', t==='light'));
 }
 setTheme(localStorage.getItem('dex-theme') || 'dark');
 document.querySelectorAll('.tg').forEach(b=>b.addEventListener('click',()=>{
@@ -1392,6 +1409,10 @@ document.addEventListener('click', async e => {
   if (!text) return;
   try { await navigator.clipboard.writeText(text); showToast('Copied  ' + text); }
   catch(_) { showToast(text); }
+  /* the badge answers the click itself, then settles back */
+  card.classList.add('copied');
+  clearTimeout(card._copied);
+  card._copied = setTimeout(() => card.classList.remove('copied'), 1300);
 });
 
 /* ── theme: keep the stage in step with the page ── */
