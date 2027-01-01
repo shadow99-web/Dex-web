@@ -20,6 +20,11 @@
   --grid:rgba(227,192,99,.05);
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  /* frosted glass: a specular line on top, a hairline edge, a soft drop */
+  --glass-hi:rgba(255,255,255,.085);
+  --glass-line:rgba(255,255,255,.09);
+  --glass-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 20px 44px -34px rgba(0,0,0,.95);
+  --glass-blur:blur(16px) saturate(1.35);
 }
 [data-theme="light"]{
   --bg:#fbf6ec; --bg2:#f6efe1; --panel:#fffdf8; --panel2:#fdf7ea; --elev:#fff;
@@ -28,6 +33,10 @@
   --gold:#a3761c; --gold2:#c79a33; --gold-deep:#8a6314;
   --shadow:0 24px 60px -34px rgba(90,60,20,.35);
   --grid:rgba(140,100,40,.07);
+  --glass-hi:rgba(255,255,255,.95);
+  --glass-line:rgba(90,60,30,.12);
+  --glass-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 36px -28px rgba(90,60,20,.35);
+  --glass-blur:blur(14px) saturate(1.2);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -122,6 +131,11 @@ nav.shrunk .nav{height:54px}
   animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
 h1{font-size:clamp(38px,6.4vw,74px);line-height:1.02;letter-spacing:-.04em;font-weight:850;margin-bottom:20px}
+/* the headline is split into words at load: each word rises out of its own mask,
+   out of focus and into focus (uberdesigner-style text reveal) */
+.hero h1 .line{display:block;overflow:hidden}
+.hero h1 .wm{display:inline-block;overflow:hidden;vertical-align:bottom}
+.hero h1 .wi,.hero h1 .shine{display:inline-block;will-change:transform,filter}
 .shine{background:linear-gradient(100deg,var(--gold-deep) 0%,var(--gold2) 35%,#fff8e2 50%,var(--gold2) 65%,var(--gold-deep) 100%);
   background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
   animation:shimmer 5.5s linear infinite}
@@ -141,11 +155,19 @@ section{padding:84px 0;position:relative}
 .head h2{font-size:clamp(27px,3.5vw,42px);letter-spacing:-.035em;font-weight:850;margin:10px 0 12px;line-height:1.1}
 .head p{color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;
+/* frosted glass: a specular sheen over the panel, a hairline edge, and the page
+   behind it blurred by the backdrop filter (the fluid canvas shows through) */
+.card{background:linear-gradient(160deg,var(--glass-hi),rgba(255,255,255,0) 62%),
+    color-mix(in srgb,var(--panel) 66%,transparent);
+  border:1px solid var(--glass-line);border-radius:16px;padding:24px;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:var(--glass-shadow);
   transition:transform .25s cubic-bezier(.34,1.4,.64,1),border-color .25s,box-shadow .25s,background .25s;
   transform-style:preserve-3d;will-change:transform}
-.card:hover{border-color:color-mix(in srgb,var(--gold) 45%,transparent);background:var(--panel2);
-  box-shadow:0 26px 50px -34px rgba(227,192,99,.5)}
+.card:hover{border-color:color-mix(in srgb,var(--gold) 45%,transparent);
+  background:linear-gradient(160deg,var(--glass-hi),rgba(255,255,255,0) 62%),
+    color-mix(in srgb,var(--panel2) 72%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 26px 50px -34px rgba(227,192,99,.5)}
 .card h3{font-size:16px;font-weight:750;margin-bottom:9px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
 .card p{color:var(--muted);font-size:14px}
 .card .n{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.12em;margin-top:15px}
@@ -1314,26 +1336,50 @@ if (window.Lenis && !REDUCE) {
   };
 })();
 
-/* ── hero entrance: lines rise out of a mask, then the CTAs stagger in ── */
+/* ── hero entrance: every word rises out of its own mask, out of focus and in ── */
 if (window.gsap && !REDUCE) {
   const h1 = document.querySelector('.hero h1');
   if (h1) {
-    const parts = h1.innerHTML.split(/<br\s*\/?>/i);
-    h1.innerHTML = parts.map(p => `<span class="line"><span>${p}</span></span>`).join('');
-    gsap.set('.hero h1 .line', {overflow:'hidden', display:'block'});
-    gsap.set('.hero h1 .line > span', {display:'block', yPercent:118});
+    const lines = h1.innerHTML.split(/<br\s*\/?>/i);
+    h1.innerHTML = lines.map(p => `<span class="line"><span class="lw">${p}</span></span>`).join('');
+
+    /* plain words get a mask each; a line that already holds markup (the gold .shine)
+       is animated as one piece, so its gradient stays unbroken */
+    const units = [];
+    h1.querySelectorAll('.lw').forEach(line => {
+      if (line.children.length) {
+        units.push(line.firstElementChild);
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      line.textContent.split(/(\s+)/).forEach(part => {
+        if (!part) return;
+        if (!part.trim()) { frag.appendChild(document.createTextNode(part)); return; }
+        const mask = document.createElement('span');
+        mask.className = 'wm';
+        const word = document.createElement('span');
+        word.className = 'wi';
+        word.textContent = part;
+        mask.appendChild(word);
+        frag.appendChild(mask);
+      });
+      line.replaceChildren(frag);
+      units.push(...line.querySelectorAll('.wi'));
+    });
+
+    gsap.set(units, {yPercent:118, filter:'blur(10px)', opacity:0});
     gsap.timeline({defaults:{ease:'expo.out'},
-                   onComplete: () => gsap.set('.hero .pill, .hero .cta .btn, .hero .stats .stat',
-                                              {clearProps:'opacity,transform'})})
-      .to('.hero h1 .line > span', {yPercent:0, duration:1.25, stagger:.09}, .15)
-      .from('.hero .pill', {y:16, opacity:0, duration:.9}, .45)
-      .from('.hero .cta .btn', {y:20, opacity:0, duration:.9, stagger:.08}, .55)
-      .from('.hero .stats .stat', {y:18, opacity:0, duration:.8, stagger:.06}, .7);
+                   onComplete: () => gsap.set(units, {clearProps:'transform,filter,opacity'})})
+      .to(units, {yPercent:0, filter:'blur(0px)', opacity:1, duration:1.15, stagger:.055}, .15)
+      .from('.hero .pill', {y:16, opacity:0, duration:.9}, .55)
+      .from('.hero .cta .btn', {y:20, opacity:0, duration:.9, stagger:.08}, .65)
+      .from('.hero .stats .stat', {y:18, opacity:0, duration:.8, stagger:.06}, .8);
 
     /* if the timeline is interrupted - a throttled tab, a phone that pauses rAF
-       mid-fade - the CTAs would sit at whatever opacity they reached. This puts
+       mid-fade - the words would sit at whatever opacity they reached. This puts
        them back, whether or not GSAP ever finished. */
     setTimeout(() => {
+      units.forEach(el => { el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; });
       document.querySelectorAll('.hero .pill, .hero .cta .btn, .hero .stats .stat')
         .forEach(el => { el.style.opacity = ''; el.style.transform = ''; });
     }, 2600);

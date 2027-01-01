@@ -15,7 +15,8 @@ embedded in `index.html`.
 ## Details
 
 - **Theme**: burgundy + gold, matching the bot's avatar and banner. Light/dark sun-moon switch, remembered per browser.
-- **Motion**: scroll reveals, count-up stats, banner parallax, card tilt, magnetic buttons, a pointer spotlight and a turning gold edge on each card, a copy that confirms itself on the badge, a search box with a clear button and a `/` shortcut, and a back-to-top button, shimmering headline. All of it respects `prefers-reduced-motion`.
+- **Motion**: the headline splits into words at load and each one rises out of its own mask, out of focus and in (a blur-to-focus stagger); scroll reveals, count-up stats, banner parallax, card tilt, magnetic buttons, a pointer spotlight and a turning gold edge on each card, a copy that confirms itself on the badge, a search box with a clear button and a `/` shortcut, and a back-to-top button, shimmering headline. All of it respects `prefers-reduced-motion`.
+- **Glass**: the feature cards are frosted glass — a specular sheen, a hairline edge, and a backdrop blur so the fluid canvas shows through them; tokens (`--glass-*`) are defined per theme, so light mode gets its own.
 - **Counts**: 509 commands across 36 categories, 61 modules, 99 slash commands.
 - **Art**: the banner and the avatar are the bot's own animations, converted to animated WebP
   (480×270 banner, 96px avatar) — 8.4 MB of GIF became 794 KB + 75 KB.
